@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>새꿈e교무실</title>
+<meta name="theme-color" content="#cf0000">
+<meta name="apple-mobile-web-app-title" content="새꿈e교무실">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+  html,body{height:100%;overflow:hidden;background:#fff;font:18px/1.6 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1c1d22;word-break:keep-all}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+  #wait,#help{position:fixed;left:0;right:0;text-align:center;padding:20px}
+  #wait{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#fff}
+  #wait img{width:96px;height:96px}
+  #help{bottom:0;background:#fff2c9}
+  a{color:#1c4fc4;font-weight:700;display:inline-block;padding:8px}
+</style>
+</head>
+<body>
+<iframe id="f" title="새꿈e교무실" allow="clipboard-write; fullscreen"></iframe>
+<div id="wait" role="status"><img src="icon-192.png" alt=""><p>새꿈e교무실을 여는 중입니다</p></div>
+<div id="help" hidden><p>화면이 나오지 않으면 아래를 누르세요.</p><a id="direct">새꿈e교무실 바로 열기</a></div>
+<script>
+  const APP = 'https://script.google.com/macros/s/AKfycbyZEDM0ei5M6aYygyHgaxaKaXU-HgyUcmTxHgDXWw-9Kvxvm_mB-C4PUcMPAw0bGQYI/exec';
+  const $ = id => document.getElementById(id);
+  $('direct').href = APP; $('direct').target = '_top';
+  // 안쪽 화면이 열렸다고 알려 오면 기다림 표시를 치운다
+  addEventListener('message', e => { if (!/^saeggum-/.test(e.data) || !/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)) return; if (e.data === 'saeggum-ready') { $('wait').hidden = $('help').hidden = true; clearTimeout(t); app = e; want = false; } if (e.data === 'saeggum-in') want = true; if (e.data === 'saeggum-home') want = false; fit(); }); /* 폰 뒤로 단추: 오늘이 아닌 화면에서는 앱을 닫지 않고 오늘로 돌아간다 */ let app = null, want = false, has = !!(history.state && history.state.saeggum), popping = false; const fit = () => { if (popping) return; if (want && !has) { history.pushState({ saeggum: 1 }, ''); has = true; } else if (!want && has) { popping = true; history.back(); } }; addEventListener('popstate', () => { if (popping) { popping = has = false; fit(); return; } if (!has) return; has = false; if (want && app) { want = false; app.source.postMessage('saeggum-back', app.origin); } });
+  const t = setTimeout(() => { $('wait').hidden = true; $('help').hidden = false; }, 15000);
+  $('f').src = APP;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

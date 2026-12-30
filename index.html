@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>새꿈e교무실</title>
+<meta name="theme-color" content="#cf0000">
+<meta name="apple-mobile-web-app-title" content="새꿈e교무실">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  const APP = 'app.html';   // 새꿈e교무실을 띄우는 화면
+  // 홈 화면 아이콘으로 열면 곧바로 새꿈e교무실로 간다
+  const fromIcon = matchMedia('(display-mode: standalone)').matches || navigator.standalone || new URLSearchParams(location.search).has('open');
+  if (fromIcon) location.replace(APP);
+</script>
+<style>
+  *{box-sizing:border-box;margin:0}
+  [hidden]{display:none!important}
+  body{font:18px/1.6 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1c1d22;background:#fff;word-break:keep-all}
+  header{background:#cf0000;color:#fff;padding:40px 20px 32px;text-align:center}
+  header img{width:104px;height:104px;border-radius:24px;background:#fff}
+  h1{font-size:30px;line-height:1.3;margin-top:14px}
+  main{max-width:480px;margin:0 auto;padding:28px 20px 48px}
+  .btn{display:block;width:100%;min-height:58px;padding:14px;border:0;border-radius:12px;font-family:inherit;font-size:20px;font-weight:700;line-height:1.5;text-align:center;text-decoration:none;cursor:pointer}
+  .main{background:#cf0000;color:#fff}
+  .sub{background:#f4f4f7;color:#1c1d22;margin-top:12px}
+  .btn:focus-visible{outline:3px solid #1c4fc4;outline-offset:3px}
+  #how{margin-bottom:24px}#viaChrome:has(+ #how){margin-bottom:28px}#go:not([hidden])+#viaChrome{margin-top:12px}
+  h2{font-size:21px;margin-bottom:8px}
+  ol{padding-left:24px}li{margin:8px 0}
+  #msg{margin:14px 0 0;color:#55565e;font-size:16px}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt="나사렛새꿈학교 교표"><h1>새꿈e교무실</h1></header>
+<main>
+  <section id="how" hidden><h2 id="ht"></h2><ol id="hl"></ol></section>
+  <button class="btn main" id="go" hidden>설치하기</button><a class="btn main" id="viaChrome" hidden>크롬으로 열어 설치하기</a>
+  <a class="btn sub" id="open" href="#">설치하지 않고 열기</a>
+  <p id="msg" role="status"></p>
+</main>
+<script>
+  const $ = id => document.getElementById(id), ua = navigator.userAgent;
+  const kakao = /KAKAOTALK/i.test(ua), inApp = kakao || /NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua), samsung = /SamsungBrowser/.test(ua);
+  $('open').href = APP; const HERE = new URL('./', location.href).href; function showChrome() { $('viaChrome').href = 'intent://' + HERE.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; $('viaChrome').hidden = false; }   // 갤럭시에서 크롬을 바로 여는 버튼
+  let ask = null;
+  function how(title, steps) { $('ht').textContent = title; $('hl').innerHTML = steps.map(s => `<li>${s}</li>`).join(''); $('how').hidden = false; }
+  function guide() {
+    if (ios) how('아이폰에 추가하기', ['공유 버튼(네모에서 화살표가 올라가는 모양)을 누릅니다. 보이지 않으면 점 세 개를 먼저 누릅니다.', "목록을 내려 '홈 화면에 추가'를 누릅니다.", "'추가'를 누릅니다."]);
+    else if (samsung) { how('삼성 인터넷으로 추가하기', ['오른쪽 아래 메뉴(줄 세 개)를 누릅니다.', "'현재 페이지 추가'를 누릅니다.", "'홈 화면'을 누릅니다."]); showChrome(); $('how').before($('viaChrome')); }   // 삼성 인터넷은 설치 창을 띄우지 못하므로 크롬 버튼을 위에 둔다
+    else if (android) how('휴대전화에 추가하기', ['오른쪽 위 점 세 개를 누릅니다.', "'홈 화면에 추가'를 누릅니다.", "'설치'나 '추가'를 누릅니다."]);
+    else how('컴퓨터에 추가하기', ['주소창 오른쪽 끝의 설치 아이콘을 누릅니다.', '아이콘이 없으면 별 모양을 눌러 즐겨찾기에 추가합니다.']); if ((ios || android) && !$('msg').textContent) $('msg').textContent = '이미 설치했다면 홈 화면에서 새꿈e교무실을 누르세요.';
+  }
+  if (kakao) {
+    // 카카오톡 안에서는 설치할 수 없다. 열리자마자 휴대전화의 기본 브라우저로 넘기고, 넘어가지 않으면 버튼이나 메뉴로 열게 한다
+    how('브라우저에서 설치합니다', ['카톡 안에서는 설치할 수 없어 인터넷 브라우저를 엽니다.', "열리지 않으면 아래 '브라우저로 열기'를 누릅니다.", ios ? '그래도 안 되면 카톡 화면의 공유 버튼을 누르고 사파리를 고릅니다.' : "그래도 안 되면 카톡 화면 아래쪽의 점 세 개를 누르고 '다른 브라우저로 열기'를 고릅니다."]);
+    $('go').textContent = '브라우저로 열기'; $('go').hidden = false; let left = false; document.addEventListener('visibilitychange', () => { if (document.hidden) left = true; }); const out = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(HERE); };
+    $('go').onclick = () => { out(); if (android) setTimeout(() => { if (!left) showChrome(); }, 1500); }; if (performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') setTimeout(out, 400);   // '뒤로'로 돌아왔을 때는 다시 넘기지 않는다
+  } else if (inApp) {
+    how('먼저 브라우저로 열어 주세요', ["화면 구석의 메뉴에서 '다른 브라우저로 열기'를 누릅니다.", '열린 화면에서 설치합니다.']);
+  } else {
+    // 설치 창을 띄울 수 있으면 버튼을, 2초 안에 신호가 없으면 직접 추가하는 방법을 보여 준다
+    const timer = setTimeout(guide, ios ? 0 : 2000);
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; clearTimeout(timer); $('how').hidden = $('viaChrome').hidden = true; $('go').hidden = false; $('msg').textContent = ''; });
+    $('go').onclick = async () => {
+      if (!ask) return;
+      const now = ask; ask = null; now.prompt();
+      const r = await now.userChoice; $('go').hidden = true;
+      if (r.outcome === 'accepted') $('msg').textContent = '설치하고 있습니다. 잠시 뒤 홈 화면에서 새꿈e교무실을 누르세요.';
+      else { $('msg').textContent = '설치를 취소했습니다. 위 방법으로도 추가할 수 있습니다.'; guide(); }
+    };
+    addEventListener('appinstalled', () => { $('go').hidden = $('how').hidden = $('viaChrome').hidden = true; $('msg').textContent = '설치했습니다. 홈 화면에서 새꿈e교무실을 누르세요.'; });
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
