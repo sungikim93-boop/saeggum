@@ -19,12 +19,17 @@
   #wait img{width:96px;height:96px}
   #help{bottom:0;background:#fff2c9}
   a{color:#1c4fc4;font-weight:700;display:inline-block;padding:8px}
+  #ask{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid #cf0000;box-shadow:0 -4px 18px rgba(0,0,0,.3);padding:16px 18px calc(16px + env(safe-area-inset-bottom));text-align:center}
+  #ask p{max-width:520px;margin:0 auto;white-space:pre-line}#askb{display:flex;gap:10px;max-width:520px;margin:12px auto 0}
+  #ask button{flex:1;min-height:52px;border:0;border-radius:10px;background:#ececf0;color:#1c1d22;font:inherit;font-weight:700;cursor:pointer}#ask #asky{background:#cf0000;color:#fff}#ask button:focus-visible{outline:3px solid #1c4fc4;outline-offset:2px}
+  #ask.dark{background:#24262c;color:#eceae4}#ask.dark #askn{background:#3d414b;color:#eceae4}
 </style>
 </head>
 <body>
 <iframe id="f" title="새꿈e교무실" allow="clipboard-write; fullscreen"></iframe>
 <div id="wait" role="status"><img src="icon-192.png" alt=""><p>새꿈e교무실을 여는 중입니다</p></div>
 <div id="help" hidden><p>화면이 나오지 않으면 아래를 누르세요.</p><a id="direct">새꿈e교무실 바로 열기</a></div>
+<div id="ask" role="dialog" aria-labelledby="askt" hidden><p id="askt" role="status"></p><div id="askb"><button type="button" id="askn"></button><button type="button" id="asky"></button></div></div>
 <script>
   const APP = 'https://script.google.com/macros/s/AKfycbyZEDM0ei5M6aYygyHgaxaKaXU-HgyUcmTxHgDXWw-9Kvxvm_mB-C4PUcMPAw0bGQYI/exec';
   const $ = id => document.getElementById(id);
@@ -34,6 +39,42 @@
   const t = setTimeout(() => { $('wait').hidden = true; $('help').hidden = false; }, 15000);
   $('f').src = APP;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  /* 휴대전화 알림: 안쪽 화면이 부탁하면 이 창이 휴대전화에 허락을 묻고, 받은 알림 주소를 안쪽 화면에 건넨다. 누구에게 무엇을 보낼지는 안쪽 화면과 서버가 정한다 */
+  const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(no, ms))]), push = async () => (await within(navigator.serviceWorker.ready, 10000)).pushManager;   // 응답이 없으면 기다리지 않고 알린다
+  let inner = null, ask = null, sayT = 0;
+  // s: on(허락함) off(막음) ask(아직 묻지 않음) ios(홈 화면에 추가해야 함) no(지원하지 않음). why: 방금 있었던 일
+  async function tell(why) {
+    if (!inner) return; let sub = null; const s = !can ? (ios && !alone ? 'ios' : 'no') : { granted: 'on', denied: 'off' }[Notification.permission] || 'ask';
+    if (s === 'on') try { sub = await (await push()).getSubscription(); } catch {}
+    inner.source.postMessage({ saeggum: 'push', s, sub: sub && sub.toJSON(), why: why || '', ios, alone }, inner.origin);
+  }
+  async function turnOn(key) {
+    try {
+      const k = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), m = await push(), old = await m.getSubscription(), h = old && new Uint8Array(old.options.applicationServerKey || []);
+      if (!old || h.length !== k.length || h.some((x, i) => x !== k[i])) { if (old) await old.unsubscribe(); await within(m.subscribe({ userVisibleOnly: true, applicationServerKey: k }), 25000); }
+    } catch { return tell('fail'); }
+    tell('done');
+  }
+  const request = async key => { let p; try { p = await Notification.requestPermission(); } catch { p = Notification.permission; } if (p === 'granted') turnOn(key); return p; };
+  function show(d) { clearTimeout(sayT); ask = d.key ? d : null; $('askt').textContent = d.t || ''; $('asky').textContent = d.y || '알림 켜기'; $('askn').textContent = d.n || '나중에'; $('ask').classList.toggle('dark', !!d.dark); $('askb').hidden = !ask; $('ask').hidden = false; if (!ask) sayT = setTimeout(() => { $('ask').hidden = true; }, 6000); }
+  $('asky').onclick = async () => { const p = await request(ask.key); $('ask').hidden = true; if (p !== 'granted') tell(p === 'denied' ? 'blocked' : 'later'); };   // 아이폰은 이 단추를 직접 눌러야만 묻게 해 준다
+  $('askn').onclick = () => { $('ask').hidden = true; tell('later'); };
+  addEventListener('message', async e => {
+    const d = e.data; if (!d || typeof d.saeggum !== 'string' || !/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin)) return; inner = e;
+    if (d.saeggum === 'push-see') tell();
+    if (d.saeggum === 'push-on') {
+      if (!can || Notification.permission === 'denied') return tell('blocked'); if (Notification.permission === 'granted') return turnOn(d.key);
+      if (d.tap && navigator.userActivation && navigator.userActivation.isActive) { const t = Date.now(), p = await request(d.key); if (p === 'granted') return; if (p === 'denied') return tell('blocked'); if (Date.now() - t > 500) return tell('later'); }   // 안쪽 단추를 누른 것이 이 창에도 닿았으면 바로 묻는다
+      show(d);
+    }
+    if (d.saeggum === 'push-off') { try { const s = await (await push()).getSubscription(); if (s) await s.unsubscribe(); } catch {} tell('end'); }
+    if (d.saeggum === 'push-say') show({ t: d.t, dark: d.dark });
+    if (d.saeggum === 'push-notes') try { await (await caches.open('saeggum')).put('notes', new Response(JSON.stringify(d.l || {}))); } catch {}   // 업무수첩에서 예약한 글. 이 기기 안에만 두고, 알림이 오면 sw.js가 읽는다
+  });
+  if (can) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'saeggum-tap') tell('tap'); });   // 열려 있는데 알림을 눌렀다
 </script>
 </body>
 </html>
